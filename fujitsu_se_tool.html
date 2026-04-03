@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>富士通 SE 提案支援ツール</title>
+<style>
+:root {
+  --navy: #1A237E;
+  --blue: #1565C0;
+  --teal: #00695C;
+  --purple: #6A1B9A;
+  --accent: #42A5F5;
+  --gold: #F9A825;
+  --red: #C62828;
+  --green: #2E7D32;
+  --white: #FFFFFF;
+  --off: #F4F7FB;
+  --gray: #546E7A;
+  --lgray: #ECEFF1;
+  --border: #D0D8F0;
+  --text: #1A1A2E;
+  --muted: #546E7A;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif; background: #F0F2F8; color: var(--text); min-height: 100vh; }
+
+/* ナビ */
+nav { background: var(--navy); padding: 0; display: flex; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.2); position: sticky; top: 0; z-index: 100; }
+.nav-logo { padding: 14px 24px; display: flex; align-items: center; gap: 10px; border-right: 1px solid rgba(255,255,255,0.1); }
+.nav-logo-text { font-size: 13px; color: var(--accent); font-weight: 600; letter-spacing: 0.05em; }
+.nav-tabs { display: flex; flex: 1; overflow-x: auto; }
+.nav-tab { padding: 16px 22px; font-size: 13px; color: rgba(255,255,255,0.6); cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; transition: all 0.2s; }
+.nav-tab:hover { color: rgba(255,255,255,0.9); background: rgba(255,255,255,0.05); }
+.nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.nav-badge { display: inline-block; font-size: 10px; background: var(--accent); color: var(--navy); border-radius: 10px; padding: 1px 6px; margin-left: 6px; font-weight: 700; }
+
+/* レイアウト */
+.page { display: none; padding: 28px 32px; max-width: 1100px; margin: 0 auto; }
+.page.active { display: block; }
+.page-title { font-size: 22px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
+.page-sub { font-size: 14px; color: var(--muted); margin-bottom: 28px; }
+
+/* カード */
+.card { background: var(--white); border-radius: 12px; border: 1px solid var(--border); padding: 20px 24px; margin-bottom: 16px; }
+.card-title { font-size: 14px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
+
+/* フォーム */
+label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 5px; font-weight: 500; }
+input[type=text], select, textarea { width: 100%; padding: 10px 13px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; font-family: inherit; color: var(--text); background: var(--white); transition: border 0.2s; }
+input[type=text]:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+textarea { resize: vertical; line-height: 1.6; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+.field { margin-bottom: 14px; }
+
+/* ボタン */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; font-family: inherit; }
+.btn-primary { background: var(--navy); color: var(--white); }
+.btn-primary:hover { background: #0D1B6B; }
+.btn-secondary { background: var(--white); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { background: var(--off); }
+.btn-blue { background: var(--blue); color: var(--white); }
+.btn-blue:hover { background: #0D47A1; }
+.btn-sm { padding: 7px 14px; font-size: 12px; }
+.btn-full { width: 100%; justify-content: center; padding: 13px; }
+.btn-icon { background: none; border: none; cursor: pointer; padding: 6px; border-radius: 6px; font-size: 16px; }
+.btn-icon:hover { background: var(--off); }
+
+/* チップ */
+.chip { display: inline-block; padding: 6px 14px; border: 1px solid var(--border); border-radius: 999px; font-size: 13px; cursor: pointer; color: var(--muted); background: var(--white); transition: all 0.15s; margin: 3px; }
+.chip:hover { border-color: var(--accent); color: var(--blue); }
+.chip.selected { background: #E3EAF6; border-color: var(--blue); color: var(--blue); font-weight: 600; }
+
+/* バッジ */
+.badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+.badge-blue { background: #E3EAF6; color: var(--blue); }
+.badge-purple { background: #EDE7F6; color: var(--purple); }
+.badge-teal { background: #E0F2F1; color: var(--teal); }
+.badge-gold { background: #FFF8E1; color: #F57F17; }
+.badge-green { background: #E8F5E9; color: var(--green); }
+.badge-mock { background: #FFF3E0; color: #E65100; font-size: 11px; }
+
+/* 結果カード */
+.result-section { margin-top: 24px; }
+.result-card { background: var(--off); border-radius: 10px; border: 1px solid var(--border); overflow: hidden; margin-bottom: 16px; }
+.result-card-header { background: var(--white); padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.result-card-num { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--white); margin-right: 10px; flex-shrink: 0; }
+.result-card-name { font-size: 15px; font-weight: 700; color: var(--text); }
+.result-card-body { padding: 16px 18px; }
+.section-tag { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; display: inline-block; margin-bottom: 5px; }
+.tag-red { background: #FFEBEE; color: var(--red); }
+.tag-blue { background: #E3EAF6; color: var(--blue); }
+.tag-green { background: #E8F5E9; color: var(--green); }
+.field-val { font-size: 14px; color: var(--text); line-height: 1.75; white-space: pre-wrap; }
+.challenge-head { font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
+.effect-item { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+.effect-check { color: var(--green); font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+.contact-footer { background: var(--lgray); padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.contact-info { font-size: 12px; color: var(--muted); }
+.contact-info em { color: #9E9E9E; font-style: italic; }
+.contact-btns { display: flex; gap: 8px; }
+
+/* プレゼン */
+.pres-frame { background: var(--navy); border-radius: 12px; overflow: hidden; aspect-ratio: 16/9; position: relative; }
+.slide { display: none; width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
+.slide.active { display: flex; flex-direction: column; }
+.slide.anim .anim-el { animation: fadeUp 0.5s ease both; }
+.slide.anim .d1 { animation-delay: 0.1s; } .slide.anim .d2 { animation-delay: 0.25s; } .slide.anim .d3 { animation-delay: 0.4s; } .slide.anim .d4 { animation-delay: 0.55s; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+.pres-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.pres-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border); cursor: pointer; transition: background 0.2s; }
+.pres-dot.active { background: var(--navy); }
+
+/* ヒアリング */
+.hearing-section { margin-top: 20px; background: var(--white); border-radius: 10px; border: 2px solid var(--accent); padding: 20px 24px; }
+.hearing-title { font-size: 16px; font-weight: 700; color: var(--navy); margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+.hearing-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.h-prefilled input, .h-prefilled textarea { background: #EEF4FF; border-color: var(--accent); }
+.check-group { display: flex; flex-direction: column; gap: 8px; }
+.check-item { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.check-item input { width: 16px; height: 16px; cursor: pointer; }
+
+/* モーダル */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 500; align-items: center; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal-box { background: var(--white); border-radius: 14px; padding: 24px; width: 100%; max-width: 520px; margin: 1rem; max-height: 90vh; overflow-y: auto; }
+.modal-title { font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.modal-sub { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+.modal-value { background: var(--off); border-radius: 8px; padding: 10px 13px; font-size: 13px; color: var(--text); line-height: 1.7; white-space: pre-wrap; border: 1px solid var(--border); margin-bottom: 12px; }
+.modal-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+
+/* ダイバイダ */
+.divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+/* ステップ表示 */
+.steps-row { display: flex; align-items: stretch; gap: 0; margin: 20px 0; }
+.step-box { flex: 1; background: var(--white); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; position: relative; }
+.step-box + .step-box { margin-left: 10px; }
+.step-arrow { display: flex; align-items: center; color: var(--accent); font-size: 20px; padding: 0 2px; }
+.step-num { font-size: 11px; font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.step-title { font-size: 13px; font-weight: 700; color: var(--navy); }
+.step-body { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">
+    <div style="width:8px;height:8px;border-radius:50%;background:var(--accent);"></div>
+    <span class="nav-logo-text">FUJITSU SE 提案支援ツール</span>
+    <span class="badge badge-mock" style="margin-left:4px;">デモ版</span>
+  </div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="showPage('proposal')">① 提案生成</div>
+    <div class="nav-tab" onclick="showPage('contact')">② 問い合わせ</div>
+    <div class="nav-tab" onclick="showPage('presentation')">③ プレゼン</div>
+  </div>
+</nav>
+
+<!-- ======== ページ① 提案生成 ======== -->
+<div class="page active" id="page-proposal">
+  <div class="page-title">提案アイデア＋提案書骨子を生成</div>
+  <div class="page-sub">業種と課題を選ぶと、富士通研究所の技術とマッチングして提案書の骨子を自動生成します</div>
+
+  <div class="card">
+    <div class="card-title">Step 1 — 顧客の業種を選択</div>
+    <div class="row2">
+      <div class="field"><label>大分類</label>
+        <select id="major" onchange="updateMinor()">
+          <option value="">選択してください</option>
+          <option value="D">D 建設業</option><option value="E">E 製造業</option>
+          <option value="F">F 電気・ガス・水道業</option><option value="G">G 情報通信業</option>
+          <option value="H">H 運輸業・郵便業</option><option value="I">I 卸売業・小売業</option>
+          <option value="J">J 金融業・保険業</option><option value="M">M 宿泊業・飲食サービス業</option>
+          <option value="O">O 教育・学習支援業</option><option value="P">P 医療・福祉</option>
+          <option value="S">S 公務（自治体・国）</option>
+        </select>
+      </div>
+      <div class="field"><label>中分類</label><select id="minor"><option value="">先に大分類を選んでください</option></select></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Step 2 — AIが業界課題を提案</div>
+    <button class="btn btn-secondary" onclick="suggestChallenges()" style="margin-bottom:12px;">この業種の課題をAIに提案してもらう →</button>
+    <div id="chip-area" style="display:none;margin-bottom:12px;">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;font-weight:600;">当てはまる課題を選択（複数OK）</div>
+      <div id="chips"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Step 3 — 課題の詳細・補足（任意）</div>
+    <textarea id="challenge" rows="3" placeholder="AIが提案した課題が自動入力されます。追記・修正もできます。"></textarea>
+  </div>
+
+  <button class="btn btn-primary btn-full" onclick="generate()">提案アイデア＋提案書骨子を生成 →</button>
+
+  <div class="result-section" id="result-area" style="display:none;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div style="font-size:18px;font-weight:700;color:var(--navy);">生成結果</div>
+      <div style="display:flex;gap:8px;">
+        <span class="badge badge-mock">デモ版（モックデータ）</span>
+        <button class="btn btn-secondary btn-sm" onclick="copyResult()">📋 コピー</button>
+        <button class="btn btn-blue btn-sm" onclick="showPage('contact')">📨 研究所に問い合わせる →</button>
+      </div>
+    </div>
+    <div id="summary-card" class="card"></div>
+    <div id="tech-result-cards"></div>
+  </div>
+</div>
+
+<!-- ======== ページ② 問い合わせ ======== -->
+<div class="page" id="page-contact">
+  <div class="page-title">研究所への問い合わせ</div>
+  <div class="page-sub">提案した技術について、研究所担当者にTeamsまたはメールで問い合わせます。顧客情報はあらかじめ入力済みです。</div>
+
+  <div class="card">
+    <div class="card-title">顧客情報</div>
+    <div class="row2">
+      <div class="field"><label>顧客企業名</label><input type="text" id="c-name" placeholder="例：〇〇銀行" /></div>
+      <div class="field"><label>業種</label><input type="text" id="c-industry" placeholder="例：銀行業" /></div>
+    </div>
+    <div class="field"><label>課題・ニーズ</label><textarea id="c-challenge" rows="2" placeholder="顧客の課題を入力"></textarea></div>
+  </div>
+
+  <div id="contact-cards"></div>
+
+  <div style="background:#E3EAF6;border-radius:10px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;margin-top:8px;">
+    <span style="font-size:13px;color:var(--blue);">まずResearch Portalで技術を無償トライアル</span>
+    <a href="https://en-portal.research.global.fujitsu.com/" target="_blank" style="font-size:12px;color:var(--blue);font-weight:600;">Research Portal を開く →</a>
+  </div>
+</div>
+
+<!-- ======== ページ③ プレゼン ======== -->
+<div class="page" id="page-presentation">
+  <div class="page-title">アニメーション提案書</div>
+  <div class="page-sub">スライドをアニメーションで表示します。自動再生・キーボード操作対応。</div>
+
+  <div style="margin-bottom:12px;display:flex;align-items:center;gap:10px;">
+    <select id="pres-industry" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border);font-size:13px;" onchange="updatePres()">
+      <option value="bank">銀行業（金融DX）</option>
+      <option value="logistics">道路貨物運送業（物流最適化）</option>
+      <option value="hospital">医療業（病院DX）</option>
+    </select>
+    <button class="btn btn-secondary btn-sm" id="auto-btn" onclick="toggleAuto()">▶ 自動再生</button>
+    <span style="font-size:12px;color:var(--muted);">← → キーでも操作できます</span>
+  </div>
+
+  <div class="pres-frame" id="pres-frame"></div>
+
+  <div class="pres-controls" style="margin-top:12px;">
+    <button class="btn btn-secondary btn-sm" id="prev-btn" onclick="prevSlide()" disabled>← 前へ</button>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <div id="pres-dots" style="display:flex;gap:5px;"></div>
+      <span id="pres-counter" style="font-size:12px;color:var(--muted);">1 / 6</span>
+    </div>
+    <button class="btn btn-secondary btn-sm" id="next-btn" onclick="nextSlide()">次へ →</button>
+  </div>
+</div>
+
+<!-- 問い合わせモーダル -->
+<div class="modal-overlay" id="contact-modal">
+  <div class="modal-box">
+    <div class="modal-title" id="m-title"></div>
+    <div class="modal-sub" id="m-sub"></div>
+    <div class="modal-label">宛先</div><div class="modal-value" id="m-to"></div>
+    <div class="modal-label">件名</div><div class="modal-value" id="m-subject"></div>
+    <div class="modal-label">本文（あらかじめ入力済み）</div><div class="modal-value" id="m-body"></div>
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button class="btn btn-primary" style="flex:1;" id="m-send" onclick="doSend()"></button>
+      <button class="btn btn-secondary" onclick="closeModal()">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<!-- ヒアリングモーダル -->
+<div class="modal-overlay" id="hearing-modal">
+  <div class="modal-box" style="max-width:600px;">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:6px;display:inline-block;">✅ 送信完了</span>
+        <div class="modal-title">ヒアリングシート</div>
+        <div class="modal-sub" id="h-sub"></div>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="closeHearing()">閉じる</button>
+    </div>
+    <div style="font-size:12px;color:var(--blue);background:#EEF4FF;border-radius:6px;padding:8px 12px;margin-bottom:16px;">🔵 青い項目は自動入力済みです。追記してコピーしてください。</div>
+
+    <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:10px;border-bottom:1px solid var(--border);padding-bottom:6px;">① 基本情報</div>
+    <div class="hearing-grid">
+      <div class="field h-prefilled"><label>顧客企業名</label><input type="text" id="h-cname" /></div>
+      <div class="field h-prefilled"><label>業種</label><input type="text" id="h-industry" /></div>
+      <div class="field"><label>SE氏名</label><input type="text" id="h-sename" placeholder="★あなたの名前" /></div>
+      <div class="field"><label>SE所属部門</label><input type="text" id="h-dept" placeholder="★所属部門" /></div>
+    </div>
+
+    <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:10px;border-bottom:1px solid var(--border);padding-bottom:6px;">② 問い合わせ技術</div>
+    <div class="field h-prefilled"><label>技術名</label><input type="text" id="h-tech" style="margin-bottom:8px;" /></div>
+    <div class="field h-prefilled"><label>研究所・チーム</label><input type="text" id="h-lab" /></div>
+
+    <div style="font-size:13px;font-weight:700;color:var(--navy);margin:14px 0 10px;border-bottom:1px solid var(--border);padding-bottom:6px;">③ 顧客課題</div>
+    <div class="field h-prefilled"><label>現在の課題・背景</label><textarea id="h-challenge-input" rows="2" class="h-prefilled" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:13px;background:#EEF4FF;border-color:var(--accent);"></textarea></div>
+
+    <div style="font-size:13px;font-weight:700;color:var(--navy);margin:14px 0 10px;border-bottom:1px solid var(--border);padding-bottom:6px;">④ ヒアリング項目（SEが記入）</div>
+    <div class="field"><label>予算感・導入時期</label><input type="text" id="h-budget" placeholder="例：来期中に検討、予算感は未定" /></div>
+    <div class="field"><label>システム環境・制約</label><input type="text" id="h-system" placeholder="例：オンプレ環境、外部クラウド不可" /></div>
+    <div class="field"><label>キーパーソン・意思決定者</label><input type="text" id="h-person" placeholder="例：CIO・情報システム部長" /></div>
+    <div class="field"><label>競合・他社検討状況</label><input type="text" id="h-comp" placeholder="例：他社AIベンダーも検討中" /></div>
+
+    <div style="font-size:13px;font-weight:700;color:var(--navy);margin:14px 0 10px;border-bottom:1px solid var(--border);padding-bottom:6px;">⑤ 研究所への依頼事項</div>
+    <div class="check-group" style="margin-bottom:14px;">
+      <label class="check-item"><input type="checkbox" checked> 技術詳細説明・デモの実施</label>
+      <label class="check-item"><input type="checkbox" checked> 類似業種・業界の活用事例共有</label>
+      <label class="check-item"><input type="checkbox"> PoCの可否・費用感の確認</label>
+      <label class="check-item"><input type="checkbox"> 提案資料への技術内容記載の許諾</label>
+      <label class="check-item"><input type="checkbox"> 顧客向け共同説明会の実施</label>
+    </div>
+    <div class="field"><label>その他・補足</label><textarea id="h-note" rows="2" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:13px;" placeholder="自由記述"></textarea></div>
+
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button class="btn btn-primary" style="flex:1;" onclick="copyHearing()">📋 シートをコピー</button>
+      <button class="btn btn-blue" style="flex:1;" id="h-send-btn" onclick="sendWithHearing()"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== データ =====
+const minorMap = {
+  D:["総合工事業","職別工事業","設備工事業"],
+  E:["食料品製造業","化学工業","電子部品・デバイス製造業","電気機械器具製造業","輸送用機械器具製造業"],
+  F:["電気業","ガス業","水道業"],
+  G:["通信業","情報サービス業（SIer）","インターネット附随サービス業"],
+  H:["鉄道業","道路旅客運送業","道路貨物運送業（トラック）","倉庫業","郵便業"],
+  I:["飲食料品卸売業","機械器具卸売業","飲食料品小売業（スーパー）","機械器具小売業","その他の小売業"],
+  J:["銀行業","協同組織金融業","保険業","証券・クレジットカード業"],
+  M:["ホテル・旅館業","飲食店"],
+  O:["学校教育（小中高・大学）","学習塾・予備校"],
+  P:["病院・クリニック（医療業）","介護・老人福祉施設"],
+  S:["地方公務（都道府県・市区町村）","国家公務"]
+};
+
+const challengeMap = {
+  "道路貨物運送業（トラック）":["2024年問題：ドライバー不足","配送ルートの非効率・燃料費高騰","積載率・車両稼働率の最適化","事故リスク管理の属人化","リアルタイム配車・進捗管理"],
+  "銀行業":["審査業務の属人化と長期化","フィンテックとの競争激化","コンプライアンス・AML対応コスト","融資先の与信リスク早期把握","支店運営コストの最適化"],
+  "病院・クリニック（医療業）":["医師・看護師の働き方改革","病床・手術室の稼働率最適化","院内データの活用不足","患者の待ち時間・予約管理","再入院・合併症リスクの早期予測"],
+  "電子部品・デバイス製造業":["製品開発サイクルの短縮化","製造ラインの不良率・歩留まり改善","新材料探索のコスト・時間","需要予測精度が低く在庫過多","設備の予知保全・ダウンタイム削減"],
+  "飲食料品小売業（スーパー）":["廃棄ロスと欠品の同時発生","季節・イベント需要の読み違い","顧客購買行動変化への対応","人手不足とシフト管理","物流コスト上昇への対応"],
+  "地方公務（都道府県・市区町村）":["窓口業務のデジタル化・無人化","人口減少・高齢化に伴う行政サービス維持","防災・災害対応のリアルタイム管理","インフラ老朽化の予兆検知","行政データの政策立案への反映"],
+};
+const defaultChallenges = ["業務プロセスの属人化","データが分散していて活用できていない","人手不足・採用難への対応","コスト削減と品質維持の両立","デジタル化の遅れ・既存システムの老朽化"];
+
+const mockData = {
+  "道路貨物運送業（トラック）": {
+    title:"AI×量子技術で実現する次世代物流最適化ソリューション",
+    background:"物流業界は2024年問題に象徴されるドライバー不足・時間外労働規制の強化により、輸送能力の確保と生産性向上が喫緊の課題です。",
+    techs:[
+      {name:"AI/Kozuchi 最適化AI（配送ルート最適化）",color:"#1565C0",challenge:"配送ルートの非効率・燃料費高騰",challengeDetail:"経験則に頼った配車では数千パターンのルートを最適化することが不可能。燃料費・走行時間のムダが発生し続けています。",solution:"量子インスパイア技術で数千パターンのルートをリアルタイム最適化。天候・交通状況・積載量を動的に考慮した最短・最安ルートを提案します。",effects:["燃料費・走行距離を最大25%削減","ドライバー拘束時間を短縮し時間外労働規制に対応","同一人員でより多くの配送を実現"],lab:"データ&セキュリティ研究所",team:"最適化AI研究チーム",email:"opt-ai@fujitsu.com",teams:"★TeamsID（差し替え）",portal:"https://en-portal.research.global.fujitsu.com/kozuchi/"},
+      {name:"Wide Learning 因果発見",color:"#1565C0",challenge:"遅延・事故の根本原因が不明",challengeDetail:"配送遅延や交通事故が繰り返し発生しているが、どの要因が原因かデータから特定できていません。",solution:"膨大な配送データから遅延・事故の根本原因を自動発見。「なぜ起きたか」を数値で説明し予防的対策を自動提案します。",effects:["遅延の根本原因を特定し再発防止","事故多発ルートをデータで特定しリスク低減","属人的ナレッジをデータに変換し組織知として蓄積"],lab:"人工知能研究所",team:"Wide Learning研究チーム",email:"wide-learning@fujitsu.com",teams:"★TeamsID（差し替え）",portal:"https://en-portal.research.global.fujitsu.com/kozuchi/"},
+      {name:"Spatial World Model",color:"#1565C0",challenge:"走行環境の危険予測ができていない",challengeDetail:"ドライバーが危険な状況を事前に把握できず事後対応になっています。物流センター周辺の混雑・死角・接触リスクを事前把握する手段がありません。",solution:"物流センター・道路環境をデジタル空間で完全再現。AIが危険シナリオを事前シミュレーションし、リスクの高い場所・時間帯をリアルタイムで通知します。",effects:["交通事故・接触インシデントのリスクを事前低減","新人ドライバーへの安全教育コストを削減","保険コスト削減・社会的信頼の向上"],lab:"人工知能研究所",team:"空間AI研究チーム",email:"spatial@fujitsu.com",teams:"★TeamsID（差し替え）",portal:"https://en-portal.research.global.fujitsu.com/spatial-world-model/"}
+    ]
+  },
+  "銀行業": {
+    title:"信頼できるAIで実現する金融DX——審査・相談・リスク管理の高度化",
+    background:"金融機関はデジタル化の加速と顧客ニーズの多様化に伴い、迅速かつ高精度なサービス提供が求められています。AI活用における説明責任・コンプライアンス対応も強化されており、信頼できるAIの導入が不可欠です。",
+    techs:[
+      {name:"AI/Kozuchi 生成AI（Takane エンタープライズLLM）",color:"#1565C0",challenge:"審査・窓口業務の属人化と非効率",challengeDetail:"融資審査や窓口相談業務が担当者の経験・知識に依存しており、処理時間のばらつきや品質の不均一が生じています。熟練行員の退職によりノウハウ継承も困難に。",solution:"富士通のエンタープライズLLM「Takane」を金融業務に特化してカスタマイズ。審査書類の自動解析・相談内容の自動要約・回答案の自動生成を実現。ハルシネーション検知機能により信頼性を担保します。",effects:["審査処理時間を最大60%短縮","行員を付加価値の高い営業活動へ再配置","熟練ノウハウをAIに蓄積し組織知として永続化"],lab:"人工知能研究所",team:"LLM・生成AI研究チーム",email:"takane@fujitsu.com",teams:"★TeamsID（差し替え）",portal:"https://en-portal.research.global.fujitsu.com/kozuchi/"},
+      {name:"AI Ethics・信頼技術（説明可能AI）",color:"#6A1B9A",challenge:"AIの判断根拠が説明できない",challengeDetail:"融資審査にAIを使いたいが、なぜその判断をしたかを顧客や金融庁に説明できないため導入をためらっています。ブラックボックスなAIは規制上のリスクをはらんでいます。",solution:"AIの判断根拠を可視化し「なぜこの審査結果になったか」を人間が理解できる言葉で説明。公平性の検証・バイアス検出機能も備え金融庁ガイドラインへの対応を担保します。",effects:["AI判断根拠の説明で金融庁検査・監査に対応","顧客への審査結果説明の品質と速度を向上","公平・透明なAI活用で社会的信頼を強化"],lab:"セキュリティ研究所",team:"信頼AI研究チーム",email:"ai-ethics@fujitsu.com",teams:"★TeamsID（差し替え）",portal:"https://en-portal.research.global.fujitsu.com/data-security/"},
+      {name:"Wide Learning 因果発見（与信リスク分析）",color:"#00695C",challenge:"融資先の経営リスクを早期に把握できない",challengeDetail:"融資先企業の経営悪化を財務諸表が悪化してから気づくことが多く、不良債権化してから対応するケースが後を絶ちません。",solution:"融資先の財務データ・業況レポート・業界動向・取引データを横断的に解析。経営リスクの根本原因と早期警戒シグナルを自動発見。「相関」ではなく「因果関係」を特定するため的確な対策立案が可能です。",effects:["不良債権の早期発見により損失を最小化","リスクの高い融資先への早期介入で経営支援が可能","融資ポートフォリオ全体の健全性をデータで管理"],lab:"人工知能研究所",team:"Wide Learning研究チーム",email:"wide-learning@fujitsu.com",teams:"★TeamsID（差し替え）",portal:"https://en-portal.research.global.fujitsu.com/kozuchi/"}
+    ]
+  },
+  "病院・クリニック（医療業）": {
+    title:"AI活用で医療現場の効率と質を同時に高める病院DXソリューション",
+    background:"医療機関では医師・看護師の働き方改革対応、病床稼働率の最適化、患者満足度向上が同時に求められています。限られた医療資源の中で高品質な医療を継続的に提供するためのデータ活用が急務です。",
+    techs:[
+      {name:"AI/Kozuchi 最適化AI（手術・病床スケジューリング）",color:"#1565C0",challenge:"手術室・病床の稼働率が最適化されていない",challengeDetail:"手術室のスケジューリングが経験則に依存しており空き時間や過密が発生。病床の割り当ても非効率で患者の待機時間長期化と収益機会の損失が生じています。",solution:"手術室・外来・病床のスケジューリングをリアルタイムで自動最適化。Baptist Health South Florida社での導入実績では手術室稼働率が37%向上し231日分の手術ブロックを追加創出しました。",effects:["手術室稼働率37%向上（Baptist Health実績）","追加設備投資なく診療キャパシティを拡大","医師・スタッフのスケジュール負荷を均等化"],lab:"データ&セキュリティ研究所",team:"最適化AI研究チーム",email:"opt-ai@fujitsu.com",teams:"★TeamsID（差し替え）",portal:"https://en-portal.research.global.fujitsu.com/kozuchi/"},
+      {name:"Social Digital Twin",color:"#00695C",challenge:"院内患者フローのボトルネックが見えない",challengeDetail:"外来・救急・入院・退院の患者の流れが複雑で、どこにボトルネックがあるか把握できていません。待ち時間の長さが患者満足度低下と医師・看護師の疲弊につながっています。",solution:"病院全体の患者フローをデジタル空間で完全再現。待合室・処置室・病棟の混雑をリアルタイムで可視化し、ボトルネック解消のための人員配置・動線変更を事前にシミュレーションして検証できます。",effects:["患者の平均待ち時間を大幅短縮し満足度向上","人員配置の最適化でスタッフの残業を削減","改善策を実施前にシミュレーションしてリスクゼロで検証"],lab:"コンバージングテクノロジー研究所",team:"デジタルツイン研究チーム",email:"digital-twin@fujitsu.com",teams:"★TeamsID（差し替え）",portal:"https://en-portal.research.global.fujitsu.com/converging-technology/"},
+      {name:"Wide Learning 因果発見（再入院リスク分析）",color:"#1565C0",challenge:"再入院・合併症リスクの早期予測ができていない",challengeDetail:"退院後の再入院や術後合併症が発生してから対応しているため、医療の質向上と医療費削減の両立が難しい状況です。",solution:"電子カルテ・バイタル・検査データをWide Learningで解析し、再入院リスク・合併症リスクの根本原因を発見。リスクの高い患者を入院中に特定し予防的介入のタイミングを医師に提示します。",effects:["再入院率の低下により医療の質を向上","予防的介入の実施で患者の重症化を抑制","病院の評判向上と収益安定化に貢献"],lab:"人工知能研究所",team:"Wide Learning研究チーム",email:"wide-learning@fujitsu.com",teams:"★TeamsID（差し替え）",portal:"https://en-portal.research.global.fujitsu.com/kozuchi/"}
+    ]
+  },
+  default: {
+    title:"AI活用による業務効率化・意思決定高度化ソリューション",
+    background:"貴社では業務効率化とデータ活用による競争力強化が急務となっています。人手不足や複雑化する業務環境の中で、従来の手法では対応しきれない課題が顕在化しています。",
+    techs:[
+      {name:"AI/Kozuchi 最適化AI",color:"#1565C0",challenge:"業務プロセスの非効率",challengeDetail:"複雑な業務プロセスの最適化が人手や経験に依存しており、効率化の限界に達しています。",solution:"量子インスパイア最適化AIにより、複雑な業務プロセスを自動最適化。制約条件が多い組み合わせ問題も高速に解き最適解をリアルタイムで提示します。",effects:["業務処理時間を最大40%削減","コスト削減と品質向上を同時に実現","人員を定型業務から付加価値業務へ再配置"],lab:"データ&セキュリティ研究所",team:"最適化AI研究チーム",email:"opt-ai@fujitsu.com",teams:"★TeamsID（差し替え）",portal:"https://en-portal.research.global.fujitsu.com/kozuchi/"},
+      {name:"Wide Learning 因果発見",color:"#1565C0",challenge:"問題の根本原因が特定できていない",challengeDetail:"業務上の問題が繰り返し発生しているが、大量のデータの中から真の原因を特定できていません。",solution:"Wide Learningにより膨大なデータから課題の根本原因を自動発見。「相関」ではなく「因果関係」を特定するため的確な対策立案が可能です。",effects:["問題の根本原因を特定し再発防止","データドリブンな意思決定で経営判断の精度を向上","属人的ナレッジをデータ化し組織知として蓄積"],lab:"人工知能研究所",team:"Wide Learning研究チーム",email:"wide-learning@fujitsu.com",teams:"★TeamsID（差し替え）",portal:"https://en-portal.research.global.fujitsu.com/kozuchi/"},
+      {name:"Social Digital Twin",color:"#00695C",challenge:"将来リスクの事前把握ができていない",challengeDetail:"ビジネス環境の変化や将来のリスクに対して事後的な対応になっています。新しい施策の効果を事前に検証する手段がない状態です。",solution:"業務・組織・市場環境をデジタル空間で完全再現し、様々なシナリオをリアルタイムでシミュレーション。施策の効果を実施前に数値で検証し最もリスクの低い選択肢を特定します。",effects:["新施策の効果を事前検証しリスクゼロで意思決定","複数シナリオの比較検討で経営判断の質を向上","デジタル空間での試行錯誤により実コストを削減"],lab:"コンバージングテクノロジー研究所",team:"デジタルツイン研究チーム",email:"digital-twin@fujitsu.com",teams:"★TeamsID（差し替え）",portal:"https://en-portal.research.global.fujitsu.com/converging-technology/"}
+    ]
+  }
+};
+
+// ===== 提案生成ロジック =====
+let selectedChips = [], currentResult = null, currentTech = null, currentMode = null;
+
+function updateMinor() {
+  const major = document.getElementById('major').value;
+  const minor = document.getElementById('minor');
+  const opts = minorMap[major] || [];
+  minor.innerHTML = opts.length
+    ? '<option value="">選択してください</option>' + opts.map(o => `<option value="${o}">${o}</option>`).join('')
+    : '<option value="">先に大分類を選んでください</option>';
+  selectedChips = [];
+  document.getElementById('chip-area').style.display = 'none';
+  document.getElementById('challenge').value = '';
+}
+
+function suggestChallenges() {
+  const minor = document.getElementById('minor').value;
+  if (!document.getElementById('major').value || !minor) { alert('先に業種を選んでください'); return; }
+  const list = challengeMap[minor] || defaultChallenges;
+  selectedChips = [];
+  document.getElementById('chips').innerHTML = list.map(c =>
+    `<span class="chip" onclick="toggleChip(this,'${c.replace(/'/g,"&#39;")}')">${c}</span>`
+  ).join('');
+  document.getElementById('chip-area').style.display = 'block';
+}
+
+function toggleChip(el, text) {
+  el.classList.toggle('selected');
+  selectedChips = el.classList.contains('selected') ? [...selectedChips, text] : selectedChips.filter(c => c !== text);
+  document.getElementById('challenge').value = selectedChips.join('、');
+}
+
+function generate() {
+  const major = document.getElementById('major');
+  const minor = document.getElementById('minor');
+  const challenge = document.getElementById('challenge').value.trim();
+  if (!major.value || !minor.value) { alert('業種を選択してください'); return; }
+  if (!challenge) { alert('課題を選択または入力してください'); return; }
+
+  const r = mockData[minor.value] || mockData.default;
+  currentResult = r;
+  const industryLabel = `${major.options[major.selectedIndex].text} ＞ ${minor.value}`;
+
+  document.getElementById('summary-card').innerHTML = `
+    <div class="card-title">提案サマリー</div>
+    <div style="font-size:18px;font-weight:700;color:var(--navy);margin-bottom:10px;">${r.title}</div>
+    <div style="margin-bottom:10px;"><span style="font-size:12px;color:var(--muted);font-weight:600;">業種・課題：</span><span style="font-size:13px;color:var(--text);">${industryLabel}　／　${challenge}</span></div>
+    <div style="font-size:14px;color:var(--muted);line-height:1.75;">${r.background}</div>
+  `;
+
+  document.getElementById('tech-result-cards').innerHTML = r.techs.map((t, i) => `
+    <div class="result-card">
+      <div class="result-card-header">
+        <div style="display:flex;align-items:center;">
+          <div class="result-card-num" style="background:${t.color};">0${i+1}</div>
+          <div class="result-card-name">${t.name}</div>
+        </div>
+        <span class="badge badge-blue">${t.lab}</span>
+      </div>
+      <div class="result-card-body">
+        <div style="display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:16px;">
+          <div>
+            <span class="section-tag tag-red">課題</span>
+            <div class="challenge-head">${t.challenge}</div>
+            <div class="field-val" style="font-size:13px;color:var(--muted);">${t.challengeDetail}</div>
+          </div>
+          <div>
+            <span class="section-tag tag-blue">技術・ソリューション</span>
+            <div style="background:#E3EAF6;border-radius:6px;padding:4px 10px;font-size:11px;color:var(--blue);font-weight:700;display:inline-block;margin-bottom:8px;">${t.name}</div>
+            <div class="field-val" style="font-size:13px;color:var(--muted);">${t.solution}</div>
+          </div>
+          <div>
+            <span class="section-tag tag-green">期待効果</span>
+            ${t.effects.map(e => `<div class="effect-item"><span class="effect-check">✓</span><span style="font-size:13px;color:var(--text);">${e}</span></div>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="contact-footer">
+        <div class="contact-info">${t.lab} / ${t.team}　担当者：<em>★社内情報に差し替え</em>　Mail：<em>${t.email}</em></div>
+        <div class="contact-btns">
+          <button class="btn btn-secondary btn-sm" onclick="openContactModal(${i},'teams')">💬 Teams</button>
+          <button class="btn btn-secondary btn-sm" onclick="openContactModal(${i},'mail')">📧 メール</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  // 問い合わせページの連絡先も更新
+  renderContactCards(r, industryLabel, challenge);
+
+  document.getElementById('result-area').style.display = 'block';
+  document.getElementById('result-area').scrollIntoView({ behavior: 'smooth' });
+}
+
+function copyResult() {
+  if (!currentResult) return;
+  const t = document.getElementById('summary-card').innerText + '\n\n' + document.getElementById('tech-result-cards').innerText;
+  navigator.clipboard.writeText(t).then(() => alert('コピーしました！'));
+}
+
+// ===== 問い合わせ =====
+function renderContactCards(r, industry, challenge) {
+  document.getElementById('c-industry').value = industry || '';
+  document.getElementById('c-challenge').value = challenge || '';
+  document.getElementById('contact-cards').innerHTML = (r || mockData.default).techs.map((t, i) => `
+    <div class="card" style="margin-bottom:12px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+        <div style="width:30px;height:30px;border-radius:50%;background:${t.color};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;">0${i+1}</div>
+        <div>
+          <div style="font-size:14px;font-weight:700;color:var(--text);">${t.name}</div>
+          <div style="font-size:12px;color:var(--muted);">${t.lab} / ${t.team}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+        <div style="font-size:12px;color:var(--muted);">担当者：<em style="color:#9E9E9E;">★社内情報に差し替え</em>　Mail：<em style="color:#9E9E9E;">${t.email}</em>　Teams：<em style="color:#9E9E9E;">${t.teams}</em></div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-secondary btn-sm" onclick="openContactFromPage(${i},'teams')">💬 Teamsで問い合わせ</button>
+          <button class="btn btn-secondary btn-sm" onclick="openContactFromPage(${i},'mail')">📧 メールで問い合わせ</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function buildMsg(tech, name, industry, challenge) {
+  return `お世話になっております。${industry}向け提案を検討中のSEです。\n\n【顧客情報】\n企業名：${name}\n業種：${industry}\n課題：${challenge}\n\n【問い合わせ技術】\n${tech.name}（${tech.lab} / ${tech.team}）\n\n上記顧客への提案にあたり、技術詳細・活用事例・PoC可否についてご相談させてください。\n\nよろしくお願いいたします。`;
+}
+
+function openContactModal(idx, mode) {
+  if (!currentResult) return;
+  const tech = currentResult.techs[idx];
+  openModal(tech, mode, document.getElementById('c-name').value || '（顧客企業名）', document.getElementById('c-industry').value || '（業種）', document.getElementById('c-challenge').value || '（課題）');
+}
+
+function openContactFromPage(idx, mode) {
+  const r = currentResult || mockData.default;
+  const tech = r.techs[idx];
+  openModal(tech, mode, document.getElementById('c-name').value || '（顧客企業名）', document.getElementById('c-industry').value || '（業種）', document.getElementById('c-challenge').value || '（課題）');
+}
+
+function openModal(tech, mode, name, industry, challenge) {
+  currentTech = tech; currentMode = mode;
+  const subject = `【技術問い合わせ】${tech.name} — ${name}`;
+  document.getElementById('m-title').textContent = mode === 'mail' ? '📧 メール問い合わせ' : '💬 Teams問い合わせ';
+  document.getElementById('m-sub').textContent = mode === 'mail' ? 'Outlookが開きます。送信後にヒアリングシートが表示されます。' : 'Teamsが開きます。送信後にヒアリングシートが表示されます。';
+  document.getElementById('m-to').textContent = mode === 'mail' ? tech.email : tech.teams;
+  document.getElementById('m-subject').textContent = subject;
+  document.getElementById('m-body').textContent = buildMsg(tech, name, industry, challenge);
+  document.getElementById('m-send').textContent = mode === 'mail' ? '📧 Outlookで開く → ヒアリングシートへ' : '💬 Teamsで送る → ヒアリングシートへ';
+  document.getElementById('contact-modal').classList.add('open');
+  document.getElementById('contact-modal')._data = { tech, name, industry, challenge };
+}
+
+function closeModal() { document.getElementById('contact-modal').classList.remove('open'); }
+
+function doSend() {
+  const { tech, name, industry, challenge } = document.getElementById('contact-modal')._data;
+  const msg = buildMsg(tech, name, industry, challenge);
+  const subject = encodeURIComponent(`【技術問い合わせ】${tech.name} — ${name}`);
+  if (currentMode === 'mail') {
+    window.location.href = `mailto:${tech.email}?subject=${subject}&body=${encodeURIComponent(msg)}`;
+  } else {
+    window.open(`https://teams.microsoft.com/l/chat/0/0?users=${encodeURIComponent(tech.teams)}&message=${encodeURIComponent(msg)}`, '_blank');
+  }
+  closeModal();
+  showHearing(tech, name, industry, challenge);
+}
+
+function showHearing(tech, name, industry, challenge) {
+  document.getElementById('h-cname').value = name;
+  document.getElementById('h-industry').value = industry;
+  document.getElementById('h-tech').value = tech.name;
+  document.getElementById('h-lab').value = `${tech.lab} / ${tech.team}`;
+  document.getElementById('h-challenge-input').value = challenge;
+  document.getElementById('h-sub').textContent = `${tech.name} への問い合わせに添付するシートです`;
+  document.getElementById('h-send-btn').textContent = currentMode === 'mail' ? '📧 シートをメールで送る' : '💬 シートをTeamsに貼る';
+  document.getElementById('h-budget').value = '';
+  document.getElementById('h-system').value = '';
+  document.getElementById('h-person').value = '';
+  document.getElementById('h-comp').value = '';
+  document.getElementById('h-note').value = '';
+  document.getElementById('hearing-modal').classList.add('open');
+}
+
+function closeHearing() { document.getElementById('hearing-modal').classList.remove('open'); }
+
+function buildHearingText() {
+  const checks = [...document.querySelectorAll('.check-group input[type=checkbox]')].map((cb,i) => {
+    const labels = ['技術詳細説明・デモの実施','類似業種の活用事例共有','PoCの可否・費用感の確認','提案資料への技術内容記載許諾','顧客向け共同説明会の実施'];
+    return `  ${cb.checked?'☑':'☐'} ${labels[i]}`;
+  }).join('\n');
+  return `━━━━━━━━━━━━━━━━━━━━━━━\nヒアリングシート\n━━━━━━━━━━━━━━━━━━━━━━━\n\n■ 基本情報\n顧客企業名：${document.getElementById('h-cname').value}\n業種：${document.getElementById('h-industry').value}\nSE氏名：${document.getElementById('h-sename').value||'（未記入）'}\nSE所属：${document.getElementById('h-dept').value||'（未記入）'}\n\n■ 問い合わせ技術\n${document.getElementById('h-tech').value}\n${document.getElementById('h-lab').value}\n\n■ 顧客課題\n${document.getElementById('h-challenge-input').value}\n\n■ ヒアリング項目\n予算感・導入時期：${document.getElementById('h-budget').value||'（未記入）'}\nシステム環境・制約：${document.getElementById('h-system').value||'（未記入）'}\nキーパーソン：${document.getElementById('h-person').value||'（未記入）'}\n競合検討状況：${document.getElementById('h-comp').value||'（未記入）'}\n\n■ 研究所への依頼事項\n${checks}\n\n■ その他・補足\n${document.getElementById('h-note').value||'（なし）'}\n\n━━━━━━━━━━━━━━━━━━━━━━━`;
+}
+
+function copyHearing() {
+  navigator.clipboard.writeText(buildHearingText()).then(() => alert('コピーしました！メール/Teamsに貼り付けてください。'));
+}
+function sendWithHearing() {
+  const text = buildHearingText();
+  const subject = encodeURIComponent(`【ヒアリングシート】${document.getElementById('h-tech').value}`);
+  if (currentMode === 'mail') {
+    window.location.href = `mailto:${currentTech.email}?subject=${subject}&body=${encodeURIComponent(text)}`;
+  } else {
+    window.open(`https://teams.microsoft.com/l/chat/0/0?users=${encodeURIComponent(currentTech.teams)}&message=${encodeURIComponent(text)}`, '_blank');
+  }
+}
+
+document.getElementById('contact-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+document.getElementById('hearing-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeHearing(); });
+
+// ===== プレゼン =====
+const presData = {
+  bank: {
+    title:"金融DX——審査・相談・リスク管理の高度化", sub:"J 金融業・保険業 ＞ 銀行業",
+    icon:"🏦", color:"#1565C0",
+    issues:[{icon:"🤖",color:"#1565C0",title:"審査・窓口業務の属人化",body:"熟練行員の経験・知識に依存した審査業務。処理時間のばらつきと品質の不均一が慢性化。",tech:"→ 生成AI（Takane）で解決"},{icon:"🔒",color:"#6A1B9A",title:"AIのブラックボックス問題",body:"AIを審査に使いたいが判断根拠を説明できない。金融庁ガイドライン対応への不安が障壁に。",tech:"→ AI Ethics・説明可能AIで解決"},{icon:"📊",color:"#00695C",title:"融資先リスクの早期把握不足",body:"経営悪化を財務諸表が悪化してから気づく事後対応が常態化。早期警戒シグナルを見逃し続けている。",tech:"→ Wide Learning 因果発見で解決"}],
+    techs:[{icon:"🤖",color:"#1565C0",name:"AI/Kozuchi 生成AI（Takane）",challenge:"審査・窓口業務の属人化と非効率",solution:"富士通のエンタープライズLLM「Takane」を金融業務に特化。審査書類の自動解析・相談の自動要約・回答案の自動生成を実現。",effects:["審査処理時間を最大60%短縮","行員を営業活動へ再配置","熟練ノウハウをAIに永続化"],num:"60%",numLabel:"審査時間短縮"},{icon:"🔒",color:"#6A1B9A",name:"AI Ethics・信頼技術（説明可能AI）",challenge:"AIの判断根拠が説明できない",solution:"AIの判断根拠を可視化し「なぜこの審査結果になったか」を人間が理解できる言葉で説明。公平性の検証・バイアス検出機能も備えます。",effects:["AI判断根拠の説明で金融庁検査に対応","顧客への審査結果説明の品質向上","公平・透明なAI活用で社会的信頼を強化"],num:"対応",numLabel:"コンプライアンス"},{icon:"🧠",color:"#00695C",name:"Wide Learning 因果発見（与信リスク）",challenge:"融資先の経営リスクを早期に把握できない",solution:"財務データ・業況レポート・業界動向を横断的に解析。「相関」ではなく「因果関係」を特定するため的確な対策立案が可能です。",effects:["不良債権の早期発見により損失を最小化","リスクの高い融資先への早期介入","融資ポートフォリオ全体の健全性を管理"],num:"早期",numLabel:"リスク検知"}]
+  },
+  logistics: {
+    title:"AI×量子技術で実現する次世代物流最適化", sub:"H 運輸業・郵便業 ＞ 道路貨物運送業（トラック）",
+    icon:"🚚", color:"#1565C0",
+    issues:[{icon:"🚚",color:"#1565C0",title:"2024年問題・ドライバー不足",body:"時間外労働規制の強化により輸送能力が最大14%不足すると試算。深刻な人手不足が続く。",tech:"→ 配送ルート最適化AIで解決"},{icon:"⛽",color:"#6A1B9A",title:"燃料費高騰・非効率ルート",body:"経験則に頼った配車では燃料費・走行時間のムダが発生し続けており、コスト削減に限界。",tech:"→ Wide Learning 因果発見で解決"},{icon:"⚠️",color:"#00695C",title:"事故リスク管理の属人化",body:"危険な状況を事前に把握できず事後対応に。物流センター周辺の危険予測ができていない。",tech:"→ Spatial World Modelで解決"}],
+    techs:[{icon:"🚚",color:"#1565C0",name:"AI/Kozuchi 最適化AI（配送ルート）",challenge:"配送ルートの非効率・燃料費高騰",solution:"量子インスパイア技術で数千パターンのルートをリアルタイム最適化。天候・交通状況・積載量を動的に考慮した最短・最安ルートを提案します。",effects:["燃料費・走行距離を最大25%削減","ドライバー拘束時間を短縮","同一人員でより多くの配送を実現"],num:"25%",numLabel:"燃料費削減"},{icon:"🔍",color:"#6A1B9A",name:"Wide Learning 因果発見",challenge:"遅延・事故の根本原因が不明",solution:"膨大な配送データから遅延・事故の根本原因を自動発見。「なぜ起きたか」を数値で説明し予防的対策を自動提案します。",effects:["遅延の根本原因を特定し再発防止","事故多発ルートをデータで特定","属人的ナレッジをデータに変換"],num:"自動",numLabel:"根本原因発見"},{icon:"🗺️",color:"#00695C",name:"Spatial World Model",challenge:"走行環境の危険予測ができていない",solution:"物流センター・道路環境をデジタル空間で完全再現。AIが危険シナリオを事前シミュレーションし、リスクの高い場所・時間帯をリアルタイムで通知します。",effects:["交通事故・接触インシデントのリスクを事前低減","新人ドライバーへの安全教育コストを削減","保険コスト削減・社会的信頼の向上"],num:"事前",numLabel:"危険予測"}]
+  },
+  hospital: {
+    title:"AI活用で医療現場の効率と質を同時に高める病院DX", sub:"P 医療・福祉 ＞ 病院・クリニック（医療業）",
+    icon:"🏥", color:"#1565C0",
+    issues:[{icon:"🏥",color:"#1565C0",title:"手術室・病床の稼働率が低い",body:"手術室のスケジューリングが経験則に依存。空き時間や過密が発生し収益機会を損失している。",tech:"→ 最適化AIで解決"},{icon:"👥",color:"#6A1B9A",title:"院内患者フローのボトルネック",body:"外来・救急・入院の流れが複雑で待ち時間が長く患者満足度低下とスタッフ疲弊につながっている。",tech:"→ Social Digital Twinで解決"},{icon:"📋",color:"#00695C",title:"再入院・合併症リスクの予測不能",body:"退院後の再入院や術後合併症が発生してから対応。医療の質向上と医療費削減の両立が困難。",tech:"→ Wide Learning 因果発見で解決"}],
+    techs:[{icon:"📅",color:"#1565C0",name:"AI/Kozuchi 最適化AI（手術スケジューリング）",challenge:"手術室・病床の稼働率が最適化されていない",solution:"手術室・外来・病床のスケジューリングをリアルタイムで自動最適化。Baptist Health South Florida社での導入実績では手術室稼働率が37%向上しました。",effects:["手術室稼働率37%向上（Baptist Health実績）","追加設備投資なく診療キャパシティを拡大","医師・スタッフのスケジュール負荷を均等化"],num:"37%",numLabel:"稼働率向上"},{icon:"🏥",color:"#6A1B9A",name:"Social Digital Twin",challenge:"院内患者フローのボトルネックが見えない",solution:"病院全体の患者フローをデジタル空間で完全再現。待合室・処置室・病棟の混雑をリアルタイムで可視化しボトルネック解消策を事前に検証できます。",effects:["患者の平均待ち時間を大幅短縮","人員配置の最適化でスタッフ残業を削減","改善策を実施前にシミュレーション"],num:"可視",numLabel:"フロー化"},{icon:"📊",color:"#00695C",name:"Wide Learning 因果発見（再入院リスク）",challenge:"再入院・合併症リスクの早期予測ができていない",solution:"電子カルテ・バイタル・検査データをWide Learningで解析し、再入院リスク・合併症リスクの根本原因を発見。リスクの高い患者を入院中に特定し予防的介入を支援します。",effects:["再入院率の低下により医療の質を向上","予防的介入の実施で患者の重症化を抑制","病院の評判向上と収益安定化に貢献"],num:"早期",numLabel:"リスク発見"}]
+  }
+};
+
+let presSlide = 0, presTotal = 6, presAuto = null, presKey = 'bank';
+
+function updatePres() {
+  presKey = document.getElementById('pres-industry').value;
+  presSlide = 0;
+  renderPres();
+}
+
+function renderPres() {
+  const d = presData[presKey];
+  const frame = document.getElementById('pres-frame');
+  const slides = buildSlides(d);
+  frame.innerHTML = slides;
+  presTotal = d.techs.length + 3;
+  document.getElementById('pres-dots').innerHTML = Array.from({length:presTotal},(_,i)=>`<div class="pres-dot${i===0?' active':''}" onclick="goSlide(${i})" style="cursor:pointer;"></div>`).join('');
+  goSlide(0);
+}
+
+function buildSlides(d) {
+  const techSlides = d.techs.map((t,i) => `
+    <div class="slide" id="ps-${i+2}" style="background:#F4F7FB;flex-direction:column;">
+      <div style="background:#1A237E;padding:1.5% 3%;display:flex;align-items:center;gap:8px;flex-shrink:0;">
+        <span style="font-size:clamp(12px,1.5vw,18px);">${t.icon}</span>
+        <span style="font-size:clamp(11px,1.5vw,17px);color:#fff;font-weight:700;">技術 0${i+1} / ${d.techs.length}  ${t.name}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:1%;padding:1.5% 2%;flex:1;min-height:0;">
+        <div class="anim-el d${i+1}" style="background:#fff;border-radius:8px;overflow:hidden;border:1px solid #D0D8F0;display:flex;flex-direction:column;">
+          <div style="background:#C62828;padding:2% 3%;display:flex;align-items:center;gap:5px;"><span style="font-size:clamp(10px,1.2vw,14px);">⚠️</span><span style="font-size:clamp(10px,1.2vw,14px);color:#fff;font-weight:700;">課題</span></div>
+          <div style="padding:3%;flex:1;"><div style="font-size:clamp(10px,1.2vw,14px);color:#1A237E;font-weight:700;margin-bottom:5px;">${t.challenge}</div><div style="font-size:clamp(9px,1.0vw,12px);color:#546E7A;line-height:1.5;">${t.solution.substring(0,60)}...</div></div>
+        </div>
+        <div class="anim-el d${i+2}" style="background:#fff;border-radius:8px;overflow:hidden;border:1px solid #D0D8F0;display:flex;flex-direction:column;">
+          <div style="background:${t.color};padding:2% 3%;display:flex;align-items:center;gap:5px;"><span style="font-size:clamp(10px,1.2vw,14px);">${t.icon}</span><span style="font-size:clamp(10px,1.2vw,14px);color:#fff;font-weight:700;">技術</span></div>
+          <div style="padding:3%;flex:1;"><div style="background:#E3EAF6;border-radius:4px;padding:3px 8px;font-size:clamp(8px,0.9vw,11px);color:#1565C0;font-weight:700;display:inline-block;margin-bottom:6px;">${t.name}</div><div style="font-size:clamp(9px,1.0vw,12px);color:#546E7A;line-height:1.5;">${t.solution}</div></div>
+        </div>
+        <div class="anim-el d${i+3}" style="background:#fff;border-radius:8px;overflow:hidden;border:1px solid #D0D8F0;display:flex;flex-direction:column;">
+          <div style="background:#2E7D32;padding:2% 3%;display:flex;align-items:center;gap:5px;"><span style="font-size:clamp(10px,1.2vw,14px);">✅</span><span style="font-size:clamp(10px,1.2vw,14px);color:#fff;font-weight:700;">効果</span></div>
+          <div style="padding:3%;flex:1;">
+            <div style="font-size:clamp(20px,3.5vw,44px);color:${t.color};font-weight:700;margin-bottom:4px;">${t.num}</div>
+            <div style="font-size:clamp(9px,1.0vw,12px);color:#1A237E;font-weight:700;margin-bottom:8px;">${t.numLabel}</div>
+            ${t.effects.map(e=>`<div style="background:#E8F5E9;border-radius:4px;padding:4px 8px;font-size:clamp(8px,0.9vw,11px);color:#1A237E;margin-bottom:4px;border-left:2px solid #2E7D32;">✓ ${e}</div>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>`).join('');
+
+  return `
+    <div class="slide active" id="ps-0" style="background:#1A237E;padding:5% 7%;justify-content:center;flex-direction:column;">
+      <div class="anim-el d1" style="font-size:clamp(12px,2vw,22px);color:#42A5F5;margin-bottom:2%;">信頼できるAIで実現する</div>
+      <div class="anim-el d2" style="font-size:clamp(18px,3.2vw,36px);color:#fff;font-weight:700;line-height:1.3;margin-bottom:4%;">${d.title}</div>
+      <div class="anim-el d3" style="width:35%;height:3px;background:#F9A825;margin-bottom:3%;"></div>
+      <div class="anim-el d4" style="font-size:clamp(10px,1.2vw,14px);color:#90CAF9;">${d.sub}</div>
+      <div class="anim-el d3" style="position:absolute;right:6%;top:20%;display:flex;gap:10px;">
+        ${d.techs.map(t=>`<div style="width:clamp(40px,6vw,70px);height:clamp(40px,6vw,70px);border-radius:50%;background:rgba(255,255,255,0.1);border:1px solid rgba(66,165,245,0.3);display:flex;align-items:center;justify-content:center;font-size:clamp(16px,2.5vw,30px);">${t.icon}</div>`).join('')}
+      </div>
+    </div>
+    <div class="slide" id="ps-1" style="background:#F4F7FB;flex-direction:column;">
+      <div style="background:#1A237E;padding:1.5% 3%;display:flex;align-items:center;gap:8px;flex-shrink:0;">
+        <span style="font-size:clamp(12px,1.8vw,20px);color:#fff;font-weight:700;">00  直面する課題</span>
+      </div>
+      <div style="padding:2% 3%;flex:1;display:flex;flex-direction:column;">
+        <div class="anim-el d1" style="font-size:clamp(13px,1.8vw,20px);color:#1A237E;font-weight:700;margin-bottom:2%;">3つの技術で解決する3つの経営課題</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2%;flex:1;">
+          ${d.issues.map((issue,i)=>`
+            <div class="anim-el d${i+2}" style="background:#fff;border-radius:8px;overflow:hidden;border:1px solid #D0D8F0;display:flex;flex-direction:column;">
+              <div style="background:${issue.color};padding:2.5% 3%;display:flex;align-items:center;gap:6px;"><span style="font-size:clamp(10px,1.3vw,15px);">${issue.icon}</span><span style="font-size:clamp(9px,1.2vw,14px);color:#fff;font-weight:700;">${issue.title}</span></div>
+              <div style="padding:3%;flex:1;font-size:clamp(8px,1.0vw,12px);color:#546E7A;line-height:1.6;">${issue.body}</div>
+              <div style="padding:0 3% 3%;font-size:clamp(8px,1.0vw,12px);color:${issue.color};font-weight:700;">${issue.tech}</div>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+    ${techSlides}
+    <div class="slide" id="ps-${d.techs.length+2}" style="background:#1A237E;padding:4% 5%;flex-direction:column;justify-content:center;">
+      <div class="anim-el d1" style="font-size:clamp(10px,1.2vw,14px);color:#42A5F5;font-weight:700;margin-bottom:1%;">まとめ・次のアクション</div>
+      <div class="anim-el d2" style="font-size:clamp(14px,2.2vw,26px);color:#fff;font-weight:700;margin-bottom:3%;">まず1週間以内にPoC提案書をご提出します</div>
+      <div style="display:grid;grid-template-columns:repeat(${d.techs.length},1fr);gap:2%;margin-bottom:3%;">
+        ${d.techs.map((t,i)=>`
+          <div class="anim-el d${i+2}" style="background:rgba(255,255,255,0.08);border:1px solid ${t.color};border-radius:8px;overflow:hidden;">
+            <div style="background:${t.color};padding:2% 3%;font-size:clamp(9px,1.1vw,13px);color:#fff;font-weight:700;display:flex;align-items:center;gap:5px;"><span>${t.icon}</span>${t.name.split('（')[0]}</div>
+            <div style="padding:3%;font-size:clamp(14px,2.5vw,30px);color:#fff;font-weight:700;">${t.num}<br><span style="font-size:clamp(9px,1.0vw,12px);font-weight:400;">${t.numLabel}</span></div>
+          </div>`).join('')}
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2%;">
+        ${['WEEK 1','WEEK 2-3','RESULT'].map((s,i)=>`
+          <div class="anim-el d${i+3}" style="background:rgba(255,255,255,0.06);border:1px solid rgba(66,165,245,0.3);border-radius:8px;padding:2.5% 3%;">
+            <div style="font-size:clamp(9px,1.0vw,12px);color:#42A5F5;font-weight:700;margin-bottom:4px;">${s}</div>
+            <div style="font-size:clamp(9px,1.1vw,13px);color:#fff;font-weight:700;">${['ヒアリング・PoC計画書提出','パイロット実施・効果測定','投資対効果レポート提出'][i]}</div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+function goSlide(n) {
+  document.querySelectorAll('#pres-frame .slide').forEach((s,i) => {
+    s.classList.remove('active','anim');
+    if (i === n) { s.classList.add('active'); void s.offsetWidth; s.classList.add('anim'); }
+  });
+  document.querySelectorAll('.pres-dot').forEach((d,i) => d.classList.toggle('active', i===n));
+  presSlide = n;
+  document.getElementById('pres-counter').textContent = `${n+1} / ${presTotal}`;
+  document.getElementById('prev-btn').disabled = n === 0;
+  document.getElementById('next-btn').disabled = n === presTotal-1;
+}
+
+function prevSlide() { if (presSlide > 0) goSlide(presSlide-1); }
+function nextSlide() { if (presSlide < presTotal-1) goSlide(presSlide+1); }
+
+function toggleAuto() {
+  const btn = document.getElementById('auto-btn');
+  if (presAuto) {
+    clearInterval(presAuto); presAuto = null;
+    btn.textContent = '▶ 自動再生'; btn.style.background = '';
+  } else {
+    btn.textContent = '⏸ 停止'; btn.style.background = '#E8F5E9'; btn.style.color = '#2E7D32';
+    presAuto = setInterval(() => {
+      if (presSlide < presTotal-1) goSlide(presSlide+1);
+      else { clearInterval(presAuto); presAuto=null; btn.textContent='▶ 自動再生'; btn.style.background=''; btn.style.color=''; }
+    }, 3500);
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (document.getElementById('page-presentation').classList.contains('active')) {
+    if (e.key==='ArrowRight') nextSlide();
+    if (e.key==='ArrowLeft') prevSlide();
+  }
+});
+
+// ===== ナビ =====
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(`page-${id}`).classList.add('active');
+  const idx = {proposal:0,contact:1,presentation:2}[id];
+  document.querySelectorAll('.nav-tab')[idx].classList.add('active');
+  if (id === 'contact' && !currentResult) renderContactCards(null, '', '');
+}
+
+// 初期化
+renderContactCards(null, '', '');
+updatePres();
+</script>
+</body>
+</html>
